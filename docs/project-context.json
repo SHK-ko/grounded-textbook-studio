@@ -1,0 +1,196 @@
+{
+  "schemaVersion": "1.1",
+  "updatedAt": "2026-06-14",
+  "status": "phase_1_in_development",
+  "product": {
+    "name": "Grounded Textbook Studio",
+    "oneLine": "승인된 소스만 근거로 200~300페이지 교재를 설계, 생성, 검수, 편집, 출판하는 장문 저작 도구",
+    "primaryOutcome": "모든 사실 문장을 원문 위치로 추적할 수 있는 출판 가능한 교재",
+    "primaryUsers": [
+      "수요기업의 회사 내 임직원",
+      "기업 HRD 및 교육 담당자",
+      "사내 전문가와 연구자",
+      "기업 검토자와 관리자"
+    ],
+    "delivery": "web_application"
+  },
+  "invariants": [
+    "승인된 프로젝트 소스 밖의 사실을 생성하지 않는다",
+    "사실 주장은 원문 위치까지 추적 가능한 인용을 가져야 한다",
+    "책 전체를 한 요청으로 생성하지 않는다",
+    "목차, 근거, 초고, 최종 원고에 사람 승인 게이트를 둔다",
+    "원문, 프롬프트, 모델, 생성 결과, 사용자 수정의 버전을 보존한다",
+    "실패와 근거 부족 상태를 성공처럼 표시하지 않는다",
+    "최종 페이지 수는 조판 결과로 검증한다"
+  ],
+  "target": {
+    "pageMin": 200,
+    "pageMax": 300,
+    "defaultPageTarget": 240,
+    "citationCoverageTarget": 0.95,
+    "citationFaithfulnessTarget": 0.9,
+    "outOfScopeSourceTolerance": 0,
+    "fakeCitationTolerance": 0,
+    "layoutPageDeviationTarget": 0.1
+  },
+  "coreEntities": [
+    "Project",
+    "Source",
+    "DocumentVersion",
+    "SourceChunk",
+    "BookNode",
+    "Claim",
+    "ClaimEvidence",
+    "ContentVersion",
+    "Sentence",
+    "Citation",
+    "ReviewIssue",
+    "GenerationJob",
+    "ExportArtifact"
+  ],
+  "workflow": [
+    "project_setup",
+    "source_ingestion",
+    "source_approval",
+    "outline_design",
+    "outline_approval",
+    "claim_evidence_planning",
+    "evidence_approval",
+    "section_generation",
+    "human_editing",
+    "grounding_review",
+    "chapter_approval",
+    "book_consistency_review",
+    "layout_and_export"
+  ],
+  "mvp": {
+    "included": [
+      "회사 임직원용 웹앱",
+      "프로젝트 설정",
+      "PDF Word PowerPoint 표 문서 TXT JPG PNG 업로드",
+      "웹사이트 URL 등록",
+      "원문 추출과 위치 보존",
+      "소스 승인과 제외",
+      "목차와 페이지 배분",
+      "절별 주장-근거 계획",
+      "절 단위 초안 생성",
+      "문장-인용 연결",
+      "직접 편집과 버전",
+      "기본 인용 검수",
+      "장 승인",
+      "Word와 PDF 출력",
+      "비동기 작업과 재시도"
+    ],
+    "excluded": [
+      "실시간 공동 편집",
+      "웹사이트 링크 자동 탐색과 사이트 전체 크롤링",
+      "복잡한 수식과 다단 조판",
+      "자동 이미지 생성",
+      "LMS 직접 배포",
+      "완전 무인 출판"
+    ]
+  },
+  "postLaunchExtensions": {
+    "chatbot": {
+      "phase": 6,
+      "prerequisites": [
+        "Phase 1~5 교재 제작 앱 출시와 안정화",
+        "대표 240페이지 프로젝트 완료 정의 통과",
+        "발행 ContentVersion과 DocumentVersion 불변 참조",
+        "실제 조판 페이지 매핑",
+        "인용 추적과 검색 경계 출시 차단 오류 0건"
+      ],
+      "types": [
+        "author_assist",
+        "source_explorer",
+        "learner"
+      ],
+      "invariants": [
+        "핵심 교재 제작 앱은 챗봇 없이 독립적으로 출시 가능해야 한다",
+        "학습자 챗봇은 불변 ChatbotCorpusSnapshot만 사용한다",
+        "원문 접근 토큰을 저장하지 않고 단방향 해시만 저장한다",
+        "대화는 보존 기간과 삭제·익명화 정책을 따른다",
+        "메시지 인용은 문서 버전과 원문 발췌 스냅샷까지 추적한다",
+        "confidence는 버전된 검수 정책으로 계산한다"
+      ],
+      "entities": [
+        "ChatbotInstance",
+        "ChatbotCorpusSnapshot",
+        "ChatSession",
+        "ChatMessage",
+        "ChatMessageCitation",
+        "ChatMessageTextbookReference",
+        "ChatRetentionPolicy"
+      ],
+      "notInCoreMvp": true
+    }
+  },
+  "implementationBlockers": [
+    "수요기업 OCR 범위와 품질 기준 확인",
+    "수요기업 모델 공급자와 데이터 정책 확인",
+    "수요기업 페이지 산정 템플릿 확인"
+  ],
+  "stageGates": [
+    {
+      "id": "I1",
+      "beforePhase": 2,
+      "decision": "사람 승인 수준",
+      "recommendedDefault": "절별 근거 승인"
+    },
+    {
+      "id": "I2",
+      "beforePhase": 4,
+      "decision": "Word와 PDF 출력 인용 스타일",
+      "fixedInvariant": "내부 저장은 citation ID 사용"
+    }
+  ],
+  "decisions": [
+    {
+      "id": "ADR-001",
+      "status": "accepted",
+      "decision": "회사 임직원 대상 웹앱"
+    },
+    {
+      "id": "ADR-002",
+      "status": "accepted",
+      "decision": "PDF Word PowerPoint 표 문서 TXT JPG PNG URL 입력"
+    },
+    {
+      "id": "ADR-003",
+      "status": "accepted",
+      "decision": "Word와 PDF 출력"
+    },
+    {
+      "id": "ADR-004",
+      "status": "accepted",
+      "decision": "OCR 모델·데이터 페이지 템플릿은 수요기업 확인 게이트로 관리"
+    }
+  ],
+  "prototype": {
+    "location": "repository root",
+    "status": "phase_1_vertical_slice",
+    "note": "HTML/CSS/JS UI와 src의 도메인·API·JSON 저장소는 Phase 1 제품 규칙 검증용 개발 어댑터이며 확정 운영 아키텍처가 아니다"
+  },
+  "implementation": {
+    "startedAt": "2026-06-14",
+    "currentPhase": 1,
+    "completedCapabilities": [
+      "프로젝트 설정과 워크스페이스 서버 저장",
+      "지원 파일 형식 등록과 원본 보존",
+      "직접 입력 텍스트와 단일 URL 등록",
+      "해시 기반 중복 감지",
+      "추출 상태와 근거 사용 승인 상태 분리",
+      "승인된 소스만 집필 근거로 사용"
+    ],
+    "developmentAdapters": [
+      "JSON 데이터 저장소",
+      "로컬 파일 저장소",
+      "TXT CSV 기본 텍스트 추출"
+    ],
+    "blockedByEnterpriseGates": [
+      "JPG PNG 스캔 PDF OCR 자동 처리",
+      "외부 생성 모델 호출",
+      "최종 Word PDF 페이지 수 확정"
+    ]
+  }
+}
